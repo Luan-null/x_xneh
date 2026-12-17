@@ -1,0 +1,30 @@
+[
+  {
+    "title": "Diamante",
+    "category": "Prévia",
+    "image": "assets/label.webp",
+    "audio": null,
+    "url": null
+  },
+  {
+    "title": "Zelda",
+    "category": "Título a confirmar",
+    "image": "assets/roots.webp",
+    "audio": null,
+    "url": null
+  },
+  {
+    "title": "Groupie",
+    "category": "Título a confirmar",
+    "image": "assets/skate.webp",
+    "audio": null,
+    "url": null
+  },
+  {
+    "title": "Swaguer",
+    "category": "Título a confirmar",
+    "image": "assets/sound.webp",
+    "audio": null,
+    "url": null
+  }
+]
