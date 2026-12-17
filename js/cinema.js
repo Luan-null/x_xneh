@@ -27,7 +27,7 @@
   }
   const near=new Set();
   const clamp=(a,min,max)=>Math.max(min,Math.min(a,max));
-  let frame=0, lastProgress=-1, pointerX=0, pointerY=0;
+  let frame=0, lastProgress=-1;
   const entrance=scenes[0];
   function schedule(){
     if(!frame)frame=requestAnimationFrame(render);
@@ -46,7 +46,7 @@
     doc.classList.toggle('cinema-scrolled',scroll>20);
     if(!desktop.matches||reduced.matches||doc.classList.contains('gift-mode'))return;
     // Read measurements first, then update only the nearby visual layers.
-    const candidates=near.size?Array.from(near):scenes.slice(0,1);
+    const candidates=Array.from(near).filter(scene=>scene!==entrance);
     const updates=candidates.map(scene=>{
       const rect=scene.getBoundingClientRect();
       const center=rect.top+rect.height*.5;
@@ -56,10 +56,6 @@
     for(const {scene,y,glow} of updates){
       scene.style.setProperty('--scene-y',y+'px');
       scene.style.setProperty('--scene-glow',glow);
-      if(scene===entrance){
-        scene.style.setProperty('--scene-x',Math.round(pointerX*10)+'px');
-        scene.style.setProperty('--scene-shift',Math.round(pointerY*8)+'px');
-      }
     }
   }
   function resetMotion(){
@@ -68,7 +64,6 @@
       for(const scene of scenes){
         ['--scene-x','--scene-y','--scene-shift','--scene-glow'].forEach(name=>scene.style.removeProperty(name));
       }
-      pointerX=pointerY=0;
     }
     schedule();
   }
@@ -85,13 +80,6 @@
   }else{
     scenes.forEach(scene=>near.add(scene));
   }
-  entrance.addEventListener('pointermove',e=>{
-    if(!desktop.matches||reduced.matches||e.pointerType!=='mouse')return;
-    pointerX=(e.clientX/Math.max(1,innerWidth)-.5)*2;
-    pointerY=(e.clientY/Math.max(1,innerHeight)-.5)*2;
-    schedule();
-  },{passive:true});
-  entrance.addEventListener('pointerleave',()=>{pointerX=pointerY=0;schedule();},{passive:true});
   window.addEventListener('scroll',schedule,{passive:true});
   window.addEventListener('resize',resetMotion,{passive:true});
   window.addEventListener('load',schedule,{once:true});

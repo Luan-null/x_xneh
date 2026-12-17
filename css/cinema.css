@@ -159,3 +159,19 @@
   .cinema-enabled .gift-message .solid-button {animation:none!important;opacity:1;transform:none}
   .site-header {transition:none}
 }
+
+/* Entrance: intentionally static background until a dedicated video is chosen. */
+.entrance .entrance-art,
+.cinema-enabled .entrance .entrance-art {
+  inset:0;
+  transform:none;
+  animation:none;
+  will-change:auto;
+}
+.entrance .ambient {animation:none;opacity:.7}
+.cinema-enabled .entrance .cinema-atmosphere::before,
+.cinema-enabled .entrance.cinema-in-view .cinema-atmosphere::after {
+  transform:none;
+  animation:none;
+  will-change:auto;
+}
