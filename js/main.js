@@ -172,7 +172,7 @@ function selectTrack(index, follow=false) {
   sourceLink.hidden=!track.url;
   const src=audioSource(track), canPlay=Boolean(src), canEmbed=Boolean(embeddedId(track)&&track.url);
   play.hidden=!canPlay;previewPlay.hidden=canPlay||!canEmbed;listen.hidden=canPlay||canEmbed||!track.url;$('#audio-progress').hidden=!canPlay;$('#audio-volume').hidden=!canPlay;
-  if(canPlay){audio.src=src;note.textContent='Toque para ouvir.';seek.value='0';$('#elapsed').textContent='0:00';$('#duration').textContent='0:00';}
+  if(canPlay){audio.src=src;note.textContent='Toque para ouvir.';seek.value='0';$('#elapsed').textContent='0:00';$('#duration').textContent=track.duration?formatTime(track.duration):'0:00';}
   else note.textContent=canEmbed?'Prévia na publicação original do TikTok.':track.url?'Ouça na publicação original.':'Prévia em preparação.';
   record.classList.remove('playing');play.textContent='Reproduzir';
 }
@@ -232,7 +232,7 @@ $('#volume').addEventListener('input',e=>{audio.volume=Number(e.target.value)/10
 audio.addEventListener('play',()=>{record.classList.add('playing');play.textContent='Pausar';note.textContent='Reprodução em andamento.'});
 audio.addEventListener('pause',()=>{if(!previewDialog.open)record.classList.remove('playing');play.textContent='Reproduzir';});
 audio.addEventListener('ended',()=>selectTrack(selected+1));
-audio.addEventListener('error',()=>{if(audio.getAttribute('src')){note.textContent='Não foi possível carregar o áudio.';record.classList.remove('playing');listen.hidden=!tracks[selected]?.url;}});
+audio.addEventListener('error',()=>{if(audio.getAttribute('src')){note.textContent='Não foi possível carregar o áudio. Tente a publicação original.';record.classList.remove('playing');play.hidden=true;previewPlay.hidden=!embeddedId(tracks[selected]);listen.hidden=Boolean(embeddedId(tracks[selected]))||!tracks[selected]?.url;}});
 const formatTime=(n)=>Number.isFinite(n)?Math.floor(n/60)+':'+String(Math.floor(n%60)).padStart(2,'0'):'0:00';
 function updateTime(){if(!Number.isFinite(audio.duration)||audio.duration<=0)return;$('#elapsed').textContent=formatTime(audio.currentTime);$('#duration').textContent=formatTime(audio.duration);seek.value=String(100*audio.currentTime/audio.duration);}
 audio.addEventListener('loadedmetadata',updateTime);audio.addEventListener('timeupdate',updateTime);

@@ -1,67 +1,75 @@
 [
   {
     "title": "Diamante",
-    "category": "Prévia · TikTok",
+    "category": "Prévia · 0:08",
     "image": "assets/label.webp",
-    "audio": null,
+    "audio": "assets/audio/diamante.mp3",
     "url": "https://www.tiktok.com/@nene7br/video/7655513065663859986",
-    "postId": "7655513065663859986"
+    "postId": "7655513065663859986",
+    "duration": 8.62
   },
   {
     "title": "Mundel",
-    "category": "Prévia · TikTok",
+    "category": "Prévia · 0:10",
     "image": "assets/entrance.webp",
-    "audio": null,
+    "audio": "assets/audio/mundel.mp3",
     "url": "https://www.tiktok.com/@nene7br/video/7609663129424760084",
-    "postId": "7609663129424760084"
+    "postId": "7609663129424760084",
+    "duration": 10.08
   },
   {
     "title": "Zelda",
-    "category": "Prévia · TikTok",
+    "category": "Prévia · 0:19",
     "image": "assets/roots.webp",
-    "audio": null,
+    "audio": "assets/audio/zelda.mp3",
     "url": "https://www.tiktok.com/@nene7br/video/7609664750468746517",
-    "postId": "7609664750468746517"
+    "postId": "7609664750468746517",
+    "duration": 19.07
   },
   {
     "title": "Design",
-    "category": "Prévia · TikTok",
+    "category": "Prévia · 0:41",
     "image": "assets/connection.webp",
-    "audio": null,
+    "audio": "assets/audio/design.mp3",
     "url": "https://www.tiktok.com/@nene7br/video/7651428420852747540",
-    "postId": "7651428420852747540"
+    "postId": "7651428420852747540",
+    "duration": 41.46
   },
   {
     "title": "Groupie",
-    "category": "Prévia · TikTok",
+    "category": "Prévia · 0:19",
     "image": "assets/skate.webp",
-    "audio": null,
+    "audio": "assets/audio/groupie.mp3",
     "url": "https://www.tiktok.com/@nene7br/video/7655507380318276872",
-    "postId": "7655507380318276872"
+    "postId": "7655507380318276872",
+    "duration": 19.96
   },
   {
     "title": "Grana",
-    "category": "Prévia · TikTok",
+    "category": "Prévia · 0:26",
     "image": "assets/sound.webp",
-    "audio": null,
+    "audio": "assets/audio/grana.mp3",
     "url": "https://www.tiktok.com/@nene7br/video/7681258962125212948",
-    "postId": "7681258962125212948"
+    "postId": "7681258962125212948",
+    "duration": 26.62
   },
   {
     "title": "Traphouse",
-    "category": "Prévia · TikTok",
+    "category": "Prévia · 0:21",
     "image": "assets/connection.webp",
-    "audio": null,
+    "audio": "assets/audio/traphouse.mp3",
     "url": "https://www.tiktok.com/@nene7br/video/7683505631080533268",
-    "postId": "7683505631080533268"
+    "postId": "7683505631080533268",
+    "duration": 21.79
   },
   {
     "title": "Swaguer",
-    "category": "Prévia · TikTok",
+    "category": "Prévia · 0:15",
     "image": "assets/sound.webp",
-    "audio": null,
+    "audio": "assets/audio/swaguer.mp3",
     "url": "https://www.tiktok.com/@nene7br/video/7684866003339103508",
-    "postId": "7684866003339103508"
+    "postId": "7684866003339103508",
+    "duration": 15.05
   },
   {
     "title": "Prévia sem título 1",
