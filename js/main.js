@@ -68,6 +68,9 @@ const tiktokOrigin = 'https://www.tiktok.com';
 let activeFrame = null, previewTimeout = null, previewTrigger = null;
 for(let i=0;i<44;i++){const bar=document.createElement('i');bar.style.setProperty('--height', (6+Math.round(23*Math.abs(Math.sin(i*2.13)*Math.sin(i*.32))))+'px');bar.style.setProperty('--delay',(i%8)*-0.06+'s');wave.append(bar)}
 let tracks=[], selected=0;
+let pendingSeek=null, seekDragging=false;
+const formatTime=(n)=>Number.isFinite(n)?Math.floor(Math.max(0,n)/60)+':'+String(Math.floor(Math.max(0,n)%60)).padStart(2,'0'):'0:00';
+seek.step='0.1';
 const localAudioMode=new URLSearchParams(location.search).get('teste')==='audio';
 const localInput=$('#local-audio-input'), localStatus=$('#local-audio-status'), localSources=new Map();
 $('#local-audio-tools').hidden=!localAudioMode;
@@ -153,6 +156,7 @@ function selectTrack(index, follow=false) {
   if(previewDialog.open)previewDialog.close();
   selected=(index+tracks.length)%tracks.length;
   const track=tracks[selected];
+  pendingSeek=null;seekDragging=false;
   audio.pause(); audio.removeAttribute('src'); audio.load();
   $('#now-title').textContent=track.title;
   $$('.track-row', $('.track-panel')).forEach(row=>{
@@ -172,7 +176,7 @@ function selectTrack(index, follow=false) {
   sourceLink.hidden=!track.url;
   const src=audioSource(track), canPlay=Boolean(src), canEmbed=Boolean(embeddedId(track)&&track.url);
   play.hidden=!canPlay;previewPlay.hidden=canPlay||!canEmbed;listen.hidden=canPlay||canEmbed||!track.url;$('#audio-progress').hidden=!canPlay;$('#audio-volume').hidden=!canPlay;
-  if(canPlay){audio.src=src;note.textContent='Toque para ouvir.';seek.value='0';$('#elapsed').textContent='0:00';$('#duration').textContent=track.duration?formatTime(track.duration):'0:00';}
+  if(canPlay){audio.preload='metadata';audio.src=src;audio.load();note.textContent='Toque para ouvir.';seek.value='0';seek.setAttribute('aria-valuetext','0:00');$('#elapsed').textContent='0:00';$('#duration').textContent=track.duration?formatTime(track.duration):'0:00';}
   else note.textContent=canEmbed?'Prévia na publicação original do TikTok.':track.url?'Ouça na publicação original.':'Prévia em preparação.';
   record.classList.remove('playing');play.textContent='Reproduzir';
 }
@@ -193,7 +197,7 @@ $('#previous').addEventListener('click',()=> selectTrack(selected-1,true));
 $('#next').addEventListener('click',()=> selectTrack(selected+1,true));
 // Real frequency visualizer; gracefully retain the CSS animation if unsupported.
 let audioContext=null, analyser=null, spectrum=null, animationId=null;
-const bars=$('i',wave);
+const bars=$$('i',wave);
 function startVisualizer(){
   if(reducedMotion)return;
   const AudioContextImpl=window.AudioContext||window.webkitAudioContext;
@@ -221,7 +225,7 @@ function animateSpectrum(){
 }
 function stopSpectrum(){if(animationId!==null)cancelAnimationFrame(animationId);animationId=null;wave.classList.remove('reactive');}
 play.addEventListener('click',()=>{
-  if(audio.paused){startVisualizer();audio.play().catch(()=>{note.textContent='Não foi possível reproduzir esta faixa.';});}
+  if(audio.paused){applyPendingSeek(true);startVisualizer();audio.play().catch(()=>{note.textContent='Não foi possível reproduzir esta faixa.';});}
   else audio.pause();
 });
 audio.addEventListener('playing',()=>{stopSpectrum();animateSpectrum();});
@@ -233,10 +237,64 @@ audio.addEventListener('play',()=>{record.classList.add('playing');play.textCont
 audio.addEventListener('pause',()=>{if(!previewDialog.open)record.classList.remove('playing');play.textContent='Reproduzir';});
 audio.addEventListener('ended',()=>selectTrack(selected+1));
 audio.addEventListener('error',()=>{if(audio.getAttribute('src')){note.textContent='Não foi possível carregar o áudio. Tente a publicação original.';record.classList.remove('playing');play.hidden=true;previewPlay.hidden=!embeddedId(tracks[selected]);listen.hidden=Boolean(embeddedId(tracks[selected]))||!tracks[selected]?.url;}});
-const formatTime=(n)=>Number.isFinite(n)?Math.floor(n/60)+':'+String(Math.floor(n%60)).padStart(2,'0'):'0:00';
-function updateTime(){if(!Number.isFinite(audio.duration)||audio.duration<=0)return;$('#elapsed').textContent=formatTime(audio.currentTime);$('#duration').textContent=formatTime(audio.duration);seek.value=String(100*audio.currentTime/audio.duration);}
-audio.addEventListener('loadedmetadata',updateTime);audio.addEventListener('timeupdate',updateTime);
-seek.addEventListener('input',()=>{if(Number.isFinite(audio.duration))audio.currentTime=Number(seek.value)/100*audio.duration;});
+// Timeline: allow selection before playback, including while metadata is loading.
+function knownDuration(){
+  const actual=audio.duration;
+  return Number.isFinite(actual)&&actual>0?actual:(Number(tracks[selected]?.duration)||0);
+}
+function setTimeline(fraction,duration){
+  const value=Math.max(0,Math.min(1,fraction));
+  seek.value=String(value*100);
+  const position=formatTime(value*duration);
+  $('#elapsed').textContent=position;
+  $('#duration').textContent=formatTime(duration);
+  seek.setAttribute('aria-valuetext',position+' de '+formatTime(duration));
+}
+function applyPendingSeek(allowEstimated=false){
+  if(pendingSeek===null||!audio.getAttribute('src'))return false;
+  const ready=audio.readyState>=1&&Number.isFinite(audio.duration)&&audio.duration>0;
+  if(!ready&&!allowEstimated)return false;
+  const duration=ready?audio.duration:knownDuration();
+  if(!(duration>0))return false;
+  const target=Math.min(Math.max(0,duration-.025),pendingSeek*duration);
+  try{
+    audio.currentTime=target;
+    // Keep the requested fraction until actual metadata exists; then seek precisely.
+    if(ready)pendingSeek=null;
+    return ready;
+  }catch(_error){return false;}
+}
+function updateTime(){
+  const duration=knownDuration();
+  if(!(duration>0))return;
+  $('#duration').textContent=formatTime(duration);
+  // Native timeupdate events must not pull the slider back while dragging.
+  if(seekDragging||pendingSeek!==null||audio.seeking)return;
+  setTimeline(audio.currentTime/duration,duration);
+}
+function seekInput(){
+  if(!audio.getAttribute('src'))return;
+  pendingSeek=Math.max(0,Math.min(1,Number(seek.value)/100));
+  setTimeline(pendingSeek,knownDuration());
+  // Clicks and keyboard input commit immediately. A pointer drag commits on release.
+  if(!seekDragging)applyPendingSeek();
+}
+function finishSeek(){
+  if(!seekDragging)return;
+  seekDragging=false;
+  if(pendingSeek!==null)applyPendingSeek();
+}
+seek.addEventListener('pointerdown',()=>{seekDragging=true;});
+seek.addEventListener('input',seekInput);
+seek.addEventListener('change',()=>{seekInput();finishSeek();});
+window.addEventListener('pointerup',finishSeek,{passive:true});
+window.addEventListener('pointercancel',finishSeek,{passive:true});
+seek.addEventListener('blur',finishSeek);
+audio.addEventListener('loadedmetadata',()=>{applyPendingSeek();updateTime();});
+audio.addEventListener('durationchange',()=>{applyPendingSeek();updateTime();});
+audio.addEventListener('canplay',()=>{applyPendingSeek();updateTime();});
+audio.addEventListener('seeked',()=>{applyPendingSeek();updateTime();});
+audio.addEventListener('timeupdate',updateTime);
 
 // Accessible gallery filtering and lightbox.
 const filterButtons=$$('.filters button'), cards=$$('.gallery-card'), viewer=$('#viewer');
