@@ -112,3 +112,34 @@
   .gift-logo{width:130px}
   .gift-vinyl{width:min(100%,432px,58svh)}
 }
+
+/* Catalog can grow without extending the scene beyond a notebook viewport. */
+.track-scroll{max-height:min(47svh,490px);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#9e2325 #141311;padding:2px 5px 2px 2px}
+.other-previews{border-top:1px solid #9f877642;margin-top:10px;padding-top:8px}
+.other-previews[hidden]{display:none!important}
+.other-previews summary{color:var(--cream);cursor:pointer;font-size:.75rem;padding:8px 4px}
+.other-previews .track-list{margin-top:6px}
+#source-link{margin-top:12px}
+.preview-dialog{color:var(--cream);background:linear-gradient(120deg,#170a0af7,#080807fb);border:1px solid #9f877680;width:min(92vw,730px);max-height:calc(100svh - 28px);padding:34px 26px 24px;overflow:auto;box-shadow:0 0 70px #000}
+.preview-dialog[open]{display:grid;grid-template-columns:minmax(190px,1fr) auto;align-items:center;gap:24px}
+.preview-dialog::backdrop{background:#000d;backdrop-filter:blur(6px)}
+.preview-close{position:absolute;top:3px;right:6px;width:36px;height:36px;border:0;background:none;color:var(--cream);font:30px/1 Arial;z-index:2}
+.preview-side{min-width:0;text-align:center}
+.preview-disc{width:min(100%,210px);margin:0 auto 18px}
+.preview-disc.playing{animation:spin 8s linear infinite}
+#preview-title{font:700 italic clamp(1.9rem,3.5vw,3.2rem)/1 var(--title);text-transform:uppercase;overflow-wrap:anywhere}
+#preview-status{font-size:.78rem;color:var(--muted);margin:10px auto}
+.preview-side .outline-link{max-width:260px;margin:18px auto 0}
+.preview-frame-slot{width:min(280px,32vw,47svh);aspect-ratio:9/16;background:#050504;border:1px solid #ffffff25;overflow:hidden}
+.preview-frame-slot iframe{width:100%;height:100%;border:0;display:block}
+.preview-dialog a:focus-visible,.preview-close:focus-visible,.other-previews summary:focus-visible{outline:2px solid var(--cream);outline-offset:3px}
+@media (max-width:720px){
+  .track-scroll{max-height:390px}
+  .preview-dialog{width:min(94vw,420px);padding:35px 13px 13px}
+  .preview-dialog[open]{grid-template-columns:1fr;gap:13px}
+  .preview-disc{display:none}
+  #preview-title{font-size:1.85rem}
+  #preview-status{margin:5px auto;font-size:.72rem}
+  .preview-side .outline-link{margin:7px auto 0;padding:7px}
+  .preview-frame-slot{width:min(100%,270px,41svh);margin:auto}
+}

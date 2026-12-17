@@ -61,40 +61,116 @@ if ('IntersectionObserver' in window && !reducedMotion) {
   $$('.reveal').forEach(el=>observer.observe(el));
 }
 
-// Track selection. Audio is enabled only when a real authorized source is supplied.
-const list = $('#track-list'), audio = $('#audio'), play = $('#play'), listen = $('#listen'), record = $('#record'), note = $('#audio-note'), wave = $('.wave'), seek = $('#seek');
+// A local audio file can be used when supplied. Otherwise use TikTok's official player.
+const list = $('#track-list'), otherList = $('#other-track-list'), otherPreviews = $('#other-previews'), audio = $('#audio'), play = $('#play'), listen = $('#listen'), record = $('#record'), note = $('#audio-note'), wave = $('.wave'), seek = $('#seek');
+const previewPlay = $('#preview-play'), sourceLink = $('#source-link'), previewDialog = $('#preview-dialog'), previewRecord = $('#preview-record'), frameSlot = $('#preview-frame-slot'), previewStatus = $('#preview-status');
+const tiktokOrigin = 'https://www.tiktok.com';
+let activeFrame = null, previewTimeout = null, previewTrigger = null;
 for(let i=0;i<44;i++){const bar=document.createElement('i');bar.style.setProperty('--height', (6+Math.round(23*Math.abs(Math.sin(i*2.13)*Math.sin(i*.32))))+'px');bar.style.setProperty('--delay',(i%8)*-0.06+'s');wave.append(bar)}
 let tracks=[], selected=0;
-function selectTrack(index) {
+function embeddedId(track){
+  // IDs are strings to preserve all digits of the TikTok video ID.
+  return track && typeof track.postId==='string' && /^\d{15,25}$/.test(track.postId) ? track.postId : null;
+}
+function setPreviewPlaying(playing){
+  previewRecord.classList.toggle('playing',playing);
+  record.classList.toggle('playing',playing);
+}
+function clearPreview(){
+  clearTimeout(previewTimeout);
+  if(activeFrame){activeFrame.remove();activeFrame=null;}
+  setPreviewPlaying(false);
+}
+function openPreview(){
+  const track=tracks[selected], id=embeddedId(track);
+  if(!id||!track.url)return;
+  clearPreview();
+  audio.pause();
+  previewTrigger=document.activeElement;
+  $('#preview-title').textContent=track.title;
+  $('#preview-source').href=track.url;
+  previewStatus.textContent='Carregando o player do TikTok…';
+  const frame=document.createElement('iframe');
+  frame.title='Prévia de '+track.title+' no TikTok';
+  frame.allow='autoplay; encrypted-media; fullscreen; picture-in-picture';
+  frame.allowFullscreen=true;
+  frame.referrerPolicy='strict-origin-when-cross-origin';
+  frame.src=tiktokOrigin+'/player/v1/'+id+'?controls=1&autoplay=1&loop=0&rel=0';
+  activeFrame=frame;
+  frameSlot.replaceChildren(frame);
+  previewDialog.showModal();
+  $('.preview-close').focus();
+  previewTimeout=setTimeout(()=>{
+    if(activeFrame===frame)previewStatus.textContent='Se o player não carregar, abra a publicação original.';
+  },9000);
+}
+previewPlay.addEventListener('click',openPreview);
+$('.preview-close').addEventListener('click',()=>previewDialog.close());
+previewDialog.addEventListener('click',e=>{if(e.target===previewDialog)previewDialog.close();});
+previewDialog.addEventListener('close',()=>{clearPreview();previewTrigger?.focus({preventScroll:true});});
+window.addEventListener('message',event=>{
+  if(!activeFrame||event.origin!==tiktokOrigin||event.source!==activeFrame.contentWindow)return;
+  const message=event.data;
+  if(!message||message['x-tiktok-player']!==true)return;
+  if(message.type==='onPlayerReady'){
+    clearTimeout(previewTimeout);previewStatus.textContent='Toque no vídeo para ouvir a prévia.';
+  }else if(message.type==='onStateChange'){
+    const state=Number(message.value);
+    setPreviewPlaying(state===1);
+    if(state===1){clearTimeout(previewTimeout);previewStatus.textContent='Reproduzindo prévia.';}
+    else if(state===2)previewStatus.textContent='Prévia pausada.';
+    else if(state===0)previewStatus.textContent='Prévia concluída.';
+    else if(state===3)previewStatus.textContent='Carregando…';
+  }else if(message.type==='onPlayerError'||message.type==='onError'){
+    clearTimeout(previewTimeout);setPreviewPlaying(false);
+    previewStatus.textContent='Se não reproduzir aqui, abra a publicação original.';
+  }
+});
+function selectTrack(index, follow=false) {
   if(!tracks.length)return;
+  if(previewDialog.open)previewDialog.close();
   selected=(index+tracks.length)%tracks.length;
   const track=tracks[selected];
   audio.pause(); audio.removeAttribute('src'); audio.load();
   $('#now-title').textContent=track.title;
-  $$('.track-row',list).forEach((row,i)=>{row.classList.toggle('selected',i===selected);row.setAttribute('aria-pressed',String(i===selected));});
-  if(track.url)listen.href=track.url;else listen.removeAttribute('href');listen.textContent='Ver prévia ↗';
-  const canPlay=Boolean(track.audio);
-  play.hidden=!canPlay;listen.hidden=canPlay||!track.url;$('#audio-progress').hidden=!canPlay;
-  if(canPlay){audio.src=track.audio; note.textContent='Toque para ouvir.';seek.value='0';$('#elapsed').textContent='0:00';$('#duration').textContent='0:00';}
-  else note.textContent=track.url?'Ouça a prévia na publicação original.':'Prévia em preparação.';
+  $$('.track-row', $('.track-panel')).forEach(row=>{
+    const active=Number(row.dataset.index)===selected;
+    row.classList.toggle('selected',active);row.setAttribute('aria-pressed',String(active));
+  });
+  if(track.untitled)otherPreviews.open=true;
+  if(follow){
+    const row=$('.track-row.selected'), scroll=$('.track-scroll');
+    if(row&&scroll){
+      const r=row.getBoundingClientRect(), s=scroll.getBoundingClientRect();
+      if(r.bottom>s.bottom)scroll.scrollTop+=r.bottom-s.bottom+8;
+      if(r.top<s.top)scroll.scrollTop-=s.top-r.top+8;
+    }
+  }
+  if(track.url){listen.href=track.url;sourceLink.href=track.url;sourceLink.textContent='Publicação original ↗';}else{listen.removeAttribute('href');sourceLink.removeAttribute('href');}
+  sourceLink.hidden=!track.url;
+  const canPlay=Boolean(track.audio), canEmbed=Boolean(embeddedId(track)&&track.url);
+  play.hidden=!canPlay;previewPlay.hidden=canPlay||!canEmbed;listen.hidden=canPlay||canEmbed||!track.url;$('#audio-progress').hidden=!canPlay;
+  if(canPlay){audio.src=track.audio;note.textContent='Toque para ouvir.';seek.value='0';$('#elapsed').textContent='0:00';$('#duration').textContent='0:00';}
+  else note.textContent=canEmbed?'Prévia na publicação original do TikTok.':track.url?'Ouça na publicação original.':'Prévia em preparação.';
   record.classList.remove('playing');play.textContent='Reproduzir';
 }
 function mountTracks(data) {
   tracks=data.filter(track=>track && typeof track.title==='string');
-  tracks.forEach((track,index)=>{
-    const button=document.createElement('button');button.type='button';button.className='track-row';button.setAttribute('aria-pressed','false');
+  for(const [index,track] of tracks.entries()){
+    const button=document.createElement('button');button.type='button';button.className='track-row';button.dataset.index=String(index);button.setAttribute('aria-pressed','false');
     const img=document.createElement('img');img.src=track.image;img.alt='';img.loading='lazy';
     const text=document.createElement('span');const title=document.createElement('strong');title.textContent=track.title;const category=document.createElement('small');category.textContent=track.category||'Prévia';text.append(title,category);
-    const arrow=document.createElement('b');arrow.textContent='→';arrow.setAttribute('aria-hidden','true');button.append(img,text,arrow);button.addEventListener('click',()=>selectTrack(index));list.append(button);
-  });
+    const arrow=document.createElement('b');arrow.textContent='→';arrow.setAttribute('aria-hidden','true');button.append(img,text,arrow);button.addEventListener('click',()=>selectTrack(index));(track.untitled?otherList:list).append(button);
+  }
+  otherPreviews.hidden=!tracks.some(track=>track.untitled);
   selectTrack(0);
 }
 fetch('./data/tracks.json').then(response=>{if(!response.ok)throw Error('catálogo indisponível');return response.json()}).then(mountTracks).catch(()=>{list.textContent='Não foi possível carregar as faixas.';$('#previous').disabled=true;$('#next').disabled=true;});
-$('#previous').addEventListener('click',()=> selectTrack(selected-1));
-$('#next').addEventListener('click',()=> selectTrack(selected+1));
+$('#previous').addEventListener('click',()=> selectTrack(selected-1,true));
+$('#next').addEventListener('click',()=> selectTrack(selected+1,true));
 play.addEventListener('click',()=>{if(audio.paused){audio.play().catch(()=>{note.textContent='Não foi possível reproduzir esta faixa.';});}else audio.pause();});
 audio.addEventListener('play',()=>{record.classList.add('playing');play.textContent='Pausar';note.textContent='Reprodução em andamento.'});
-audio.addEventListener('pause',()=>{record.classList.remove('playing');play.textContent='Reproduzir';});
+audio.addEventListener('pause',()=>{if(!previewDialog.open)record.classList.remove('playing');play.textContent='Reproduzir';});
 audio.addEventListener('ended',()=>selectTrack(selected+1));
 audio.addEventListener('error',()=>{if(audio.getAttribute('src')){note.textContent='Não foi possível carregar o áudio.';record.classList.remove('playing');listen.hidden=!tracks[selected]?.url;}});
 const formatTime=(n)=>Number.isFinite(n)?Math.floor(n/60)+':'+String(Math.floor(n%60)).padStart(2,'0'):'0:00';
