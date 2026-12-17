@@ -1,0 +1,161 @@
+/* Cinematic motion layer — layout and all existing functionality stay in style.css. */
+:root {
+  --cinema-ease: cubic-bezier(.2,.66,.25,1);
+  --cinema-progress: 0;
+}
+.site-header {
+  transition: background-color .35s ease, box-shadow .35s ease, border-color .35s ease;
+}
+.site-header .cinema-progress {
+  position:absolute;
+  bottom:0;
+  left:0;
+  width:100%;
+  height:2px;
+  background:linear-gradient(90deg,#a81417,#e22a2c 75%,#fca294);
+  box-shadow:0 0 12px #e22a2c80;
+  transform:scaleX(var(--cinema-progress));
+  transform-origin:0 50%;
+  pointer-events:none;
+}
+.cinema-scrolled .site-header {
+  background-color:#080807eb;
+  border-color:#e22a2c35;
+  box-shadow:0 10px 35px #0007;
+}
+.scene {
+  --scene-y:0px;
+  --scene-x:0px;
+  --scene-shift:0px;
+  --scene-glow:.75;
+  --scene-color:226,42,44;
+  border-bottom:0;
+}
+.scene.sound {--scene-color:218,34,41}
+.scene.roots {--scene-color:91,140,75}
+.scene.vision {--scene-color:134,144,75}
+.scene.connection {--scene-color:213,30,38}
+.scene::before {
+  content:"";
+  position:absolute;
+  left:0;
+  right:0;
+  bottom:-1px;
+  height:clamp(55px,11svh,115px);
+  z-index:-1;
+  background:linear-gradient(180deg,transparent,#080807df 84%,#080807);
+  pointer-events:none;
+}
+.cinema-atmosphere {
+  position:absolute;
+  z-index:-1;
+  inset:0;
+  pointer-events:none;
+  overflow:hidden;
+  opacity:.8;
+}
+.cinema-atmosphere::before {
+  content:"";
+  position:absolute;
+  inset:-15%;
+  opacity:var(--scene-glow);
+  background:radial-gradient(ellipse at 16% 38%,rgba(var(--scene-color),.21) 0%,transparent 41%),
+             radial-gradient(ellipse at 80% 71%,rgba(var(--scene-color),.11),transparent 36%);
+  transform:translate3d(var(--scene-x),var(--scene-y),0);
+  transition:opacity .4s ease;
+}
+.cinema-atmosphere::after {
+  content:"";
+  position:absolute;
+  inset:-15%;
+  background:radial-gradient(ellipse at 13% 90%,#d9dfc716 0,transparent 42%),
+             radial-gradient(ellipse at 90% 35%,#d5d7d112 0,transparent 26%),
+             radial-gradient(ellipse at 60% 6%,#e7dac20e 0,transparent 42%);
+  opacity:.55;
+}
+.cinema-atmosphere.gift-atmosphere {
+  --scene-color:226,42,44;
+  --scene-glow:.8;
+}
+.entrance .ambient {
+  background:radial-gradient(ellipse at 18% 41%,#b80f1536 0%,transparent 37%);
+  opacity:.7;
+}
+.hero-line {text-wrap:balance}
+.discover-circle {transition:transform .35s var(--cinema-ease),background .32s ease,box-shadow .35s ease}
+.discover:hover .discover-circle {box-shadow:0 0 32px #ed1c24aa,0 0 0 5px #e22a2c21}
+.cinema-enabled .reveal {
+  transform:translateY(18px);
+  transition:opacity .72s var(--cinema-ease),transform .72s var(--cinema-ease);
+}
+.cinema-enabled .reveal.visible {transform:none}
+.cinema-enabled .sound .record-player.reveal.visible,
+.cinema-enabled .roots .roots-paper.reveal.visible,
+.cinema-enabled .vision .gallery-grid.reveal.visible,
+.cinema-enabled .connection .connection-mark.reveal.visible {transition-delay:.11s}
+.cinema-enabled .sound .track-panel.reveal.visible {transition-delay:.18s}
+.cinema-enabled .hero-mark {animation:cinema-reveal .95s var(--cinema-ease) both}
+.cinema-enabled .hero-subtitle {animation:cinema-reveal .8s .22s var(--cinema-ease) both}
+.cinema-enabled .entrance .hero-line {animation:cinema-reveal .65s .35s var(--cinema-ease) both}
+.cinema-enabled .hero-disc {animation:cinema-reveal .85s .35s var(--cinema-ease) both}
+.cinema-enabled .entrance .discover {animation:cinema-reveal .7s .58s var(--cinema-ease) both}
+.cinema-enabled .gift-message .display {animation:cinema-reveal .9s .15s var(--cinema-ease) both}
+.cinema-enabled .gift-message>p,
+.cinema-enabled .gift-message .solid-button {animation:cinema-reveal .7s .35s var(--cinema-ease) both}
+.cinema-enabled .gift-message .solid-button {animation-delay:.52s}
+@keyframes cinema-reveal {
+  from {opacity:0;transform:translate3d(0,19px,0) scale(.985)}
+  to {opacity:1;transform:translate3d(0,0,0) scale(1)}
+}
+@keyframes haze-drift {
+  from {transform:translate3d(-2%,1%,0);opacity:.35}
+  to {transform:translate3d(3%,-2%,0);opacity:.8}
+}
+@keyframes vinyl-float {
+  from {transform:translate3d(0,-2px,0) rotateX(45deg) rotateZ(-14deg)}
+  to {transform:translate3d(0,5px,0) rotateX(42deg) rotateZ(-12deg)}
+}
+@keyframes red-reflection {
+  from {opacity:.7}
+  to {opacity:1}
+}
+@media (min-width:1024px) and (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) {
+  .cinema-enabled .scene-art {
+    inset:-6% -3%;
+    transform:translate3d(var(--scene-x),calc(var(--scene-y) + var(--scene-shift)),0) scale(1.06);
+    animation:none;
+  }
+  .cinema-enabled .scene.cinema-in-view .scene-art {will-change:transform}
+  .cinema-enabled .scene.cinema-in-view .cinema-atmosphere::after,
+  .cinema-enabled.gift-mode .gift-atmosphere::after {
+    animation:haze-drift 10s ease-in-out infinite alternate;
+    will-change:transform,opacity;
+  }
+  .cinema-enabled .entrance.cinema-in-view .hero-disc .vinyl {animation:vinyl-float 5.5s ease-in-out infinite alternate}
+  .cinema-enabled .entrance.cinema-in-view .hero-disc .vinyl::before {animation:red-reflection 5.5s ease-in-out infinite alternate}
+  .cinema-enabled.gift-mode .gift-scene {animation:gift-scene-in 1.6s var(--cinema-ease) both}
+  @keyframes gift-scene-in {from {transform:scale(1.07)}to {transform:scale(1)}}
+}
+@media (max-width:1023px),(pointer:coarse) {
+  .cinema-atmosphere {opacity:.46}
+  .cinema-atmosphere::before,.cinema-atmosphere::after {transform:none;animation:none}
+  .entrance-art {animation:none;transform:none}
+  .entrance .ambient {animation:none;opacity:.5}
+  .cinema-enabled .reveal {transition-duration:.45s;transform:translateY(10px)}
+  .cinema-enabled .sound .record-player.reveal.visible,
+  .cinema-enabled .sound .track-panel.reveal.visible,
+  .cinema-enabled .roots .roots-paper.reveal.visible,
+  .cinema-enabled .vision .gallery-grid.reveal.visible,
+  .cinema-enabled .connection .connection-mark.reveal.visible {transition-delay:0s}
+  .site-header {backdrop-filter:none;-webkit-backdrop-filter:none}
+}
+@media(prefers-reduced-motion:reduce) {
+  .cinema-enabled .scene-art,.cinema-enabled .gift-scene {transform:none!important;animation:none!important}
+  .cinema-atmosphere {display:none}
+  .cinema-enabled .reveal,.cinema-enabled .reveal.visible {opacity:1;transform:none;transition:none}
+  .cinema-enabled .hero-mark,.cinema-enabled .hero-subtitle,.cinema-enabled .hero-disc,
+  .cinema-enabled .entrance .hero-line,.cinema-enabled .entrance .discover,
+  .cinema-enabled .gift-message .display,.cinema-enabled .gift-message>p,
+  .cinema-enabled .gift-message .solid-button {animation:none!important;opacity:1;transform:none}
+  .site-header {transition:none}
+}
