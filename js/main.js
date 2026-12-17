@@ -95,7 +95,7 @@ function openPreview(){
   frame.allow='autoplay; encrypted-media; fullscreen; picture-in-picture';
   frame.allowFullscreen=true;
   frame.referrerPolicy='strict-origin-when-cross-origin';
-  frame.src=tiktokOrigin+'/player/v1/'+id+'?controls=1&autoplay=1&loop=0&rel=0';
+  frame.src=tiktokOrigin+'/player/v1/'+id+'?controls=1&autoplay=0&loop=0&rel=0';
   activeFrame=frame;
   frameSlot.replaceChildren(frame);
   previewDialog.showModal();
@@ -113,11 +113,11 @@ window.addEventListener('message',event=>{
   const message=event.data;
   if(!message||message['x-tiktok-player']!==true)return;
   if(message.type==='onPlayerReady'){
-    clearTimeout(previewTimeout);previewStatus.textContent='Toque no vídeo para ouvir a prévia.';
+    clearTimeout(previewTimeout);previewStatus.textContent='Aperte play no vídeo para ouvir.';
   }else if(message.type==='onStateChange'){
     const state=Number(message.value);
     setPreviewPlaying(state===1);
-    if(state===1){clearTimeout(previewTimeout);previewStatus.textContent='Reproduzindo prévia.';}
+    if(state===1){clearTimeout(previewTimeout);previewStatus.textContent='Reproduzindo prévia. Se estiver sem som, ative o alto-falante no player.';}
     else if(state===2)previewStatus.textContent='Prévia pausada.';
     else if(state===0)previewStatus.textContent='Prévia concluída.';
     else if(state===3)previewStatus.textContent='Carregando…';
