@@ -68,6 +68,28 @@ const tiktokOrigin = 'https://www.tiktok.com';
 let activeFrame = null, previewTimeout = null, previewTrigger = null;
 for(let i=0;i<44;i++){const bar=document.createElement('i');bar.style.setProperty('--height', (6+Math.round(23*Math.abs(Math.sin(i*2.13)*Math.sin(i*.32))))+'px');bar.style.setProperty('--delay',(i%8)*-0.06+'s');wave.append(bar)}
 let tracks=[], selected=0;
+const localAudioMode=new URLSearchParams(location.search).get('teste')==='audio';
+const localInput=$('#local-audio-input'), localStatus=$('#local-audio-status'), localSources=new Map();
+$('#local-audio-tools').hidden=!localAudioMode;
+function matchTitle(value){return value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');}
+localInput.addEventListener('change',()=>{
+  const selectedFiles=Array.from(localInput.files||[]);
+  if(!selectedFiles.length)return;
+  audio.pause();audio.removeAttribute('src');audio.load();
+  let count=0;
+  for(const file of selectedFiles){
+    if(!/\.mp3$/i.test(file.name))continue;
+    const title=matchTitle(file.name.replace(/\.mp3$/i,''));
+    const track=tracks.find(t=>!t.untitled&&matchTitle(t.title)===title);
+    if(!track)continue;
+    if(localSources.has(track.postId))URL.revokeObjectURL(localSources.get(track.postId));
+    localSources.set(track.postId,URL.createObjectURL(file));count++;
+  }
+  localStatus.textContent=count?localSources.size+' prévias locais prontas. Nenhum arquivo foi enviado.':'Não encontrei arquivos com os nomes das faixas.';
+  selectTrack(selected);
+});
+function audioSource(track){return localSources.get(track.postId)||track.audio;}
+window.addEventListener('pagehide',event=>{if(!event.persisted){for(const url of localSources.values())URL.revokeObjectURL(url);}});
 function embeddedId(track){
   // IDs are strings to preserve all digits of the TikTok video ID.
   return track && typeof track.postId==='string' && /^\d{15,25}$/.test(track.postId) ? track.postId : null;
@@ -148,9 +170,9 @@ function selectTrack(index, follow=false) {
   }
   if(track.url){listen.href=track.url;sourceLink.href=track.url;sourceLink.textContent='Publicação original ↗';}else{listen.removeAttribute('href');sourceLink.removeAttribute('href');}
   sourceLink.hidden=!track.url;
-  const canPlay=Boolean(track.audio), canEmbed=Boolean(embeddedId(track)&&track.url);
-  play.hidden=!canPlay;previewPlay.hidden=canPlay||!canEmbed;listen.hidden=canPlay||canEmbed||!track.url;$('#audio-progress').hidden=!canPlay;
-  if(canPlay){audio.src=track.audio;note.textContent='Toque para ouvir.';seek.value='0';$('#elapsed').textContent='0:00';$('#duration').textContent='0:00';}
+  const src=audioSource(track), canPlay=Boolean(src), canEmbed=Boolean(embeddedId(track)&&track.url);
+  play.hidden=!canPlay;previewPlay.hidden=canPlay||!canEmbed;listen.hidden=canPlay||canEmbed||!track.url;$('#audio-progress').hidden=!canPlay;$('#audio-volume').hidden=!canPlay;
+  if(canPlay){audio.src=src;note.textContent='Toque para ouvir.';seek.value='0';$('#elapsed').textContent='0:00';$('#duration').textContent='0:00';}
   else note.textContent=canEmbed?'Prévia na publicação original do TikTok.':track.url?'Ouça na publicação original.':'Prévia em preparação.';
   record.classList.remove('playing');play.textContent='Reproduzir';
 }
@@ -163,12 +185,50 @@ function mountTracks(data) {
     const arrow=document.createElement('b');arrow.textContent='→';arrow.setAttribute('aria-hidden','true');button.append(img,text,arrow);button.addEventListener('click',()=>selectTrack(index));(track.untitled?otherList:list).append(button);
   }
   otherPreviews.hidden=!tracks.some(track=>track.untitled);
+  localInput.disabled=false;
   selectTrack(0);
 }
 fetch('./data/tracks.json').then(response=>{if(!response.ok)throw Error('catálogo indisponível');return response.json()}).then(mountTracks).catch(()=>{list.textContent='Não foi possível carregar as faixas.';$('#previous').disabled=true;$('#next').disabled=true;});
 $('#previous').addEventListener('click',()=> selectTrack(selected-1,true));
 $('#next').addEventListener('click',()=> selectTrack(selected+1,true));
-play.addEventListener('click',()=>{if(audio.paused){audio.play().catch(()=>{note.textContent='Não foi possível reproduzir esta faixa.';});}else audio.pause();});
+// Real frequency visualizer; gracefully retain the CSS animation if unsupported.
+let audioContext=null, analyser=null, spectrum=null, animationId=null;
+const bars=$('i',wave);
+function startVisualizer(){
+  if(reducedMotion)return;
+  const AudioContextImpl=window.AudioContext||window.webkitAudioContext;
+  if(!AudioContextImpl)return;
+  try{
+    if(!audioContext){
+      audioContext=new AudioContextImpl();
+      const source=audioContext.createMediaElementSource(audio);
+      analyser=audioContext.createAnalyser();analyser.fftSize=256;analyser.smoothingTimeConstant=.72;
+      source.connect(analyser);analyser.connect(audioContext.destination);
+      spectrum=new Uint8Array(analyser.frequencyBinCount);
+    }
+    if(audioContext.state==='suspended')audioContext.resume().catch(()=>{});
+  }catch(_error){return;}
+}
+function animateSpectrum(){
+  if(!analyser||!spectrum||audio.paused){wave.classList.remove('reactive');return;}
+  analyser.getByteFrequencyData(spectrum);
+  wave.classList.add('reactive');
+  for(let i=0;i<bars.length;i++){
+    const bin=Math.min(spectrum.length-1,Math.floor(Math.pow(i/(bars.length-1),1.65)*(spectrum.length-1)));
+    bars[i].style.setProperty('--level',String(.1+.9*(spectrum[bin]/255)));
+  }
+  animationId=requestAnimationFrame(animateSpectrum);
+}
+function stopSpectrum(){if(animationId!==null)cancelAnimationFrame(animationId);animationId=null;wave.classList.remove('reactive');}
+play.addEventListener('click',()=>{
+  if(audio.paused){startVisualizer();audio.play().catch(()=>{note.textContent='Não foi possível reproduzir esta faixa.';});}
+  else audio.pause();
+});
+audio.addEventListener('playing',()=>{stopSpectrum();animateSpectrum();});
+audio.addEventListener('waiting',stopSpectrum);
+audio.addEventListener('pause',stopSpectrum);
+audio.addEventListener('ended',stopSpectrum);
+$('#volume').addEventListener('input',e=>{audio.volume=Number(e.target.value)/100;});
 audio.addEventListener('play',()=>{record.classList.add('playing');play.textContent='Pausar';note.textContent='Reprodução em andamento.'});
 audio.addEventListener('pause',()=>{if(!previewDialog.open)record.classList.remove('playing');play.textContent='Reproduzir';});
 audio.addEventListener('ended',()=>selectTrack(selected+1));

@@ -18,3 +18,8 @@ Execute python -m http.server 8000 a partir da raiz e abra http://localhost:8000
 O acesso especial do presente fica em http://localhost:8000/?gift=2026 e não é privado.
 O site tem noindex neste estágio para reduzir a indexação antes da revelação.
 The Lab está previsto para uma atualização futura.
+
+## Teste privado de MP3
+Acesse `/?teste=audio#musicas` e escolha os MP3 no seletor de arquivos. O navegador cria URLs locais temporárias por nome de faixa; os arquivos não são transmitidos, persistidos ou adicionados ao GitHub. Recarregue a página para descartar essa sessão de teste. Quando houver autorização para hospedagem pública, coloque os áudios no diretório assets/audio/ e configure o campo audio de cada faixa correspondente.
+
+Ícones de redes sociais: Simple Icons (https://github.com/simple-icons/simple-icons), marcas de seus respectivos proprietários. Usados apenas para identificar os links de perfil.

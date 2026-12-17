@@ -143,3 +143,20 @@
   .preview-side .outline-link{margin:7px auto 0;padding:7px}
   .preview-frame-slot{width:min(100%,270px,41svh);margin:auto}
 }
+
+/* Official recognizable platform marks in compact app-style tiles. */
+.social-mark{font-size:0}
+.app-icon{display:grid;place-items:center;width:42px;height:42px;border-radius:11px;flex-shrink:0;box-shadow:0 4px 12px #0007}
+.app-icon img{width:25px;height:25px;object-fit:contain}
+.instagram-icon{background:radial-gradient(circle at 26% 104%,#ffd86d 0%,#ff843c 26%,#da306b 54%,#b531a3 76%,#514ac7 100%)}
+.tiktok-icon{background:#060606;border:1px solid #ffffff25}
+.tiktok-icon img{filter:drop-shadow(-1px -1px #25f4ee) drop-shadow(1px 1px #fe2c55)}
+@media(min-width:1024px) and (max-width:1600px),(min-width:1024px) and (max-height:1000px){.app-icon{width:34px;height:34px;border-radius:8px}.app-icon img{width:21px;height:21px}}
+.audio-volume{display:flex;gap:9px;align-items:center;margin-top:12px;font-size:.72rem;color:var(--muted)}
+.audio-volume input{width:100%;min-width:40px;accent-color:var(--red)}
+.wave.reactive i{height:25px;transform:scaleY(var(--level,.1));animation:none!important;transition:transform .07s linear}
+.local-audio-tools{border:1px solid #9f877642;background:#241411b6;border-radius:2px;padding:9px;margin:0 0 12px}
+.local-audio-tools label{display:block;font-size:.79rem;color:var(--cream);margin-bottom:6px;font-weight:bold}
+.local-audio-tools input{max-width:100%;width:100%;color:var(--cream);font-size:.7rem}
+.local-audio-tools input::file-selector-button{border:1px solid #a34e46;background:#a81417;color:#fff;padding:7px 9px;cursor:pointer}
+.local-audio-tools p{color:var(--muted);font-size:.67rem;margin-top:7px}
